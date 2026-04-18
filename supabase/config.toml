@@ -1,1 +1,7 @@
 project_id = "ejpdzocgqhzpwaprxkmf"
+
+[functions.scan-ingest]
+verify_jwt = false
+
+[functions.ai-explain]
+verify_jwt = false
