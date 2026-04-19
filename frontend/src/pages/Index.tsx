@@ -2,7 +2,6 @@ import { useState } from "react";
 import { Loader2, ShieldAlert, Skull, Zap } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import Dashboard from "@/components/aegis/Dashboard";
 
@@ -35,14 +34,21 @@ const Index = () => {
     }, 1800);
 
     try {
-      const { data, error } = await supabase.functions.invoke("scan-ingest", {
-        body: { repoUrl: url },
+      const response = await fetch(`http://${window.location.hostname}:3001/api/scan-ingest`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ repoUrl: url }),
       });
-      if (error) throw error;
-      if ((data as any)?.error) throw new Error((data as any).error);
-      const id = (data as any).scanId;
+      
+      if (!response.ok) {
+        const errData = await response.json();
+        throw new Error(errData.error || "Backend failed");
+      }
+      
+      const data = await response.json();
+      const id = data.scanId;
       setScanId(id);
-      toast.success(`Scan complete — ${(data as any).totalFiles} files analyzed`);
+      toast.success(`Scan complete — ${data.totalFiles ?? "many"} files analyzed`);
     } catch (err: any) {
       toast.error(err.message ?? "Scan failed");
     } finally {

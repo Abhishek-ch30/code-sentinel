@@ -40,6 +40,7 @@
     --destructive-glow: 0 100% 70%;
 
     --warning: 38 100% 55%;
+    --warning-glow: 35 100% 55%;
 
     --border: 190 60% 18%;
     --input: 222 30% 10%;
@@ -163,4 +164,18 @@
     50% { opacity: 0.6; }
   }
   .animate-flicker { animation: flicker 1.5s ease-in-out infinite; }
+
+  .shadow-glow-primary {
+    box-shadow: 0 0 15px hsl(var(--primary) / 0.5), 0 0 30px hsl(var(--primary) / 0.2);
+  }
+  .shadow-glow-secondary {
+    box-shadow: 0 0 15px hsl(var(--secondary) / 0.5), 0 0 30px hsl(var(--secondary) / 0.2);
+  }
+  .shadow-glow-destructive {
+    box-shadow: 0 0 15px hsl(var(--destructive) / 0.5), 0 0 30px hsl(var(--destructive) / 0.2);
+  }
+  .bg-cyber-panel {
+    background: linear-gradient(180deg, hsl(var(--card) / 0.8) 0%, hsl(var(--background)) 100%);
+    backdrop-blur: 20px;
+  }
 }

@@ -1,0 +1,25 @@
+{
+  "name": "aegis-sovereign-backend",
+  "version": "1.0.0",
+  "description": "Local intelligence and scanning node for Aegis Necromancer",
+  "main": "index.js",
+  "type": "module",
+  "scripts": {
+    "start": "node index.js",
+    "dev": "nodemon index.js"
+  },
+  "dependencies": {
+    "express": "^4.18.2",
+    "cors": "^2.8.5",
+    "dotenv": "^16.3.1",
+    "postgres": "^3.4.3",
+    "axios": "^1.6.2",
+    "simple-git": "^3.22.0",
+    "@babel/parser": "^7.24.0",
+    "@babel/traverse": "^7.24.0",
+    "morgan": "^1.10.0"
+  },
+  "devDependencies": {
+    "nodemon": "^3.0.2"
+  }
+}

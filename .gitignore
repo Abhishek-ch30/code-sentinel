@@ -1,24 +1,33 @@
-# Logs
-logs
-*.log
+# Node
+node_modules/
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
-pnpm-debug.log*
-lerna-debug.log*
+.pnpm-debug.log*
+.npmrc
 
-node_modules
-dist
-dist-ssr
+# Vite / React
+dist/
+dist-ssr/
 *.local
+.vscode/
 
-# Editor directories and files
-.vscode/*
-!.vscode/extensions.json
-.idea
+# Environment / Secret Security
+.env
+.env.local
+.env.development.local
+.env.test.local
+.env.production.local
+*.pem
+
+# Aegis Specific Data
+server/temp_scans/
+third_party/
+
+# OS
 .DS_Store
-*.suo
-*.ntvs*
-*.njsproj
-*.sln
-*.sw?
+Thumbs.db
+
+# Presentation
+*.pptx
+*.pdf
