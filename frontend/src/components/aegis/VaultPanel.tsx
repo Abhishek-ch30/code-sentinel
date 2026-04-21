@@ -14,7 +14,7 @@ const VaultPanel = ({ entries, onClose }: Props) => {
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = "aegis-vault-report.json";
+    a.download = "code-sentinel-secrets-report.json";
     a.click();
     URL.revokeObjectURL(url);
   };
@@ -27,8 +27,8 @@ const VaultPanel = ({ entries, onClose }: Props) => {
           <div className="flex items-center gap-2">
             <KeyRound className="w-5 h-5 text-destructive" />
             <div>
-              <div className="font-display uppercase tracking-widest text-destructive">Secret Vault</div>
-              <div className="font-mono text-xs text-muted-foreground">{entries.length} entries · AES-256 encrypted</div>
+              <div className="font-display uppercase tracking-widest text-destructive">Secrets Found</div>
+              <div className="font-mono text-xs text-muted-foreground">{entries.length} secrets detected · Encrypted for safety</div>
             </div>
           </div>
           <Button variant="ghost" size="icon" onClick={onClose}><X className="w-4 h-4" /></Button>
@@ -45,7 +45,7 @@ const VaultPanel = ({ entries, onClose }: Props) => {
             {entries.length === 0 && (
               <div className="text-center py-12 text-muted-foreground font-mono text-sm">
                 <Lock className="w-8 h-8 mx-auto mb-2 text-secondary" />
-                No secrets intercepted. Repository is clean.
+                No secrets found. This repository looks clean.
               </div>
             )}
             {entries.map(e => (
@@ -60,7 +60,7 @@ const VaultPanel = ({ entries, onClose }: Props) => {
                 <div className="mt-2 flex items-center gap-2">
                   <Lock className="w-3 h-3 text-secondary" />
                   <code className="font-mono text-[11px] text-secondary">{e.placeholder_id}</code>
-                  <span className="text-[10px] text-muted-foreground">→ stored encrypted</span>
+                  <span className="text-[10px] text-muted-foreground">→ safely encrypted</span>
                 </div>
               </div>
             ))}

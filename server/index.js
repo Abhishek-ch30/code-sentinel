@@ -37,6 +37,19 @@ if (!existsSync(TEMP_BASE)) {
   await fs.mkdir(TEMP_BASE, { recursive: true });
 }
 
+// ---------- Auto DB Migration (safe column additions) ----------
+try {
+  await sql`ALTER TABLE ast_nodes ADD COLUMN IF NOT EXISTS pii_findings JSONB DEFAULT '[]'::jsonb`;
+  await sql`ALTER TABLE ast_nodes ADD COLUMN IF NOT EXISTS design_violations JSONB DEFAULT '[]'::jsonb`;
+  await sql`ALTER TABLE ast_nodes ADD COLUMN IF NOT EXISTS performance_score FLOAT DEFAULT 0`;
+  await sql`ALTER TABLE ast_nodes ADD COLUMN IF NOT EXISTS eco_data JSONB DEFAULT '{}'::jsonb`;
+  await sql`ALTER TABLE ast_nodes ADD COLUMN IF NOT EXISTS is_zombie BOOLEAN DEFAULT false`;
+  await sql`ALTER TABLE ast_nodes ADD COLUMN IF NOT EXISTS primary_contributor TEXT DEFAULT 'unknown'`;
+  console.log('✅ DB Schema migration complete (new intelligence columns ready)');
+} catch (migErr) {
+  console.warn('⚠️ DB Migration warning (non-fatal):', migErr.message);
+}
+
 // ---------- Crypto Helpers ----------
 function encryptValue(plain) {
   const secret = process.env.VAULT_ENC_KEY || 'aegis-default-key';
@@ -78,6 +91,88 @@ const THREAT_PATTERNS = [
   { name: "SQL INJECTION PATTERN", severity: "critical", re: /\bSELECT\s+.*\s+FROM\s+.*\s+WHERE\s+.*=\s*\+/gi, fix: "Use parameterized queries." },
 ];
 
+// --- FEATURE 5: Privacy Detective - PII Pattern Detection ---
+const PII_PATTERNS = [
+  { name: "EMAIL_ADDRESS", re: /[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/g },
+  { name: "PHONE_NUMBER", re: /\b(?:\+?1[-.]?)?\(?[0-9]{3}\)?[-.]?[0-9]{3}[-.]?[0-9]{4}\b/g },
+  { name: "SSN", re: /\b[0-9]{3}-[0-9]{2}-[0-9]{4}\b/g },
+  { name: "CREDIT_CARD", re: /\b(?:4[0-9]{12}(?:[0-9]{3})?|5[1-5][0-9]{14}|3[47][0-9]{13})\b/g },
+  { name: "IP_ADDRESS", re: /\b(?:(?:25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\.){3}(?:25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\b/g },
+  { name: "USER_DATA_VAR", re: /\b(?:user_?email|user_?phone|customer_?name|user_?id|patient_?data|personal_?info|pii|gdpr)\s*[=:]/gi },
+];
+
+function findPII(content) {
+  const found = [];
+  const lines = content.split('\n');
+  for (const { name, re } of PII_PATTERNS) {
+    re.lastIndex = 0;
+    let m;
+    while ((m = re.exec(content)) !== null) {
+      const lineNo = content.slice(0, m.index).split('\n').length;
+      const line = lines[lineNo - 1] || '';
+      // Check if PII is leaking to logs or external calls
+      const isLeaking = /console\.(log|error|warn|info)/.test(line) || 
+                        /fetch\(|axios\.|http\.get|http\.post/.test(line) ||
+                        /res\.json\(|res\.send\(/.test(line);
+      found.push({ type: name, line: lineNo, snippet: line.trim().slice(0, 150), isLeaking });
+    }
+  }
+  return found;
+}
+
+// --- FEATURE 3: Design Police - Folder Structure Rule Engine ---
+const ARCHITECTURE_RULES = [
+  { pattern: /controllers?\//i, expectedFolder: 'controllers', violatesIf: (p) => !p.toLowerCase().includes('controller') && !p.toLowerCase().includes('handler') && !p.toLowerCase().includes('route') },
+  { pattern: /\.model\./i, expectedFolder: 'models', violatesIf: (p) => !p.toLowerCase().includes('model') && !p.toLowerCase().includes('schema') && !p.toLowerCase().includes('entity') },
+  { pattern: /\.service\./i, expectedFolder: 'services', violatesIf: (p) => !p.toLowerCase().includes('service') && !p.toLowerCase().includes('provider') },
+  { pattern: /\.test\.|spec\./i, expectedFolder: 'tests', violatesIf: (p) => !p.toLowerCase().includes('test') && !p.toLowerCase().includes('spec') && !p.toLowerCase().includes('__test') },
+  { pattern: /\.util\.|helpers?\./i, expectedFolder: 'utils', violatesIf: (p) => !p.toLowerCase().includes('util') && !p.toLowerCase().includes('helper') && !p.toLowerCase().includes('lib') },
+];
+
+function checkDesignViolation(filePath) {
+  const violations = [];
+  for (const rule of ARCHITECTURE_RULES) {
+    if (rule.pattern.test(filePath) && rule.violatesIf(filePath)) {
+      violations.push(`File should be in '${rule.expectedFolder}' folder`);
+    }
+  }
+  return violations;
+}
+
+// --- FEATURE 4: Efficiency Ghost - Performance Risk Scoring ---
+function calculatePerformanceScore(content) {
+  let score = 0;
+  // Nested loops - O(n^2) danger
+  const nestedLoopRe = /\bfor\b[^{]*\{[^}]*\bfor\b/gs;
+  const nestedMatches = content.match(nestedLoopRe);
+  if (nestedMatches) score += nestedMatches.length * 3;
+  // Synchronous blocking calls
+  if (/readFileSync|writeFileSync|execSync/.test(content)) score += 2;
+  // Unoptimized Array operations
+  const chainRe = /\.(forEach|map|filter|reduce)\([^)]*\)\.(forEach|map|filter|reduce)/g;
+  const chainMatches = content.match(chainRe);
+  if (chainMatches) score += chainMatches.length * 1.5;
+  // No pagination on database queries
+  if (/SELECT \* FROM|find\(\{\}\)|findAll\(\)/i.test(content)) score += 2;
+  // setTimeout/setInterval abuse
+  const timerRe = /\bsetTimeout\b|\bsetInterval\b/g;
+  const timerMatches = content.match(timerRe);
+  if (timerMatches) score += timerMatches.length * 0.5;
+  return Math.min(10, Math.round(score * 10) / 10);
+}
+
+// --- FEATURE 7: Green Meter - Eco/Carbon Scoring ---
+function calculateEcoScore(loc, complexity, performanceScore) {
+  // Higher complexity + performance score = more CPU = more carbon
+  const baseWatts = loc * 0.00002; // micro-watts per LOC idle
+  const complexityFactor = complexity * 0.15;
+  const perfFactor = performanceScore * 0.25;
+  const estimatedWatts = baseWatts + complexityFactor + perfFactor;
+  const carbonGrams = estimatedWatts * 0.233; // 0.233 kg CO2 per kWh, scaled
+  const ecoRating = Math.max(0, 100 - Math.round(estimatedWatts * 10 + performanceScore * 5));
+  return { estimatedWatts: Math.round(estimatedWatts * 100) / 100, carbonGrams: Math.round(carbonGrams * 1000) / 1000, ecoRating };
+}
+
 function findSecrets(content) {
   const found = [];
   const lines = content.split('\n');
@@ -115,7 +210,7 @@ function findThreats(content) {
   return out;
 }
 
-const analyzeCode = (path, code, ext) => {
+const analyzeCode = (filePath, code, ext) => {
   let language = ext === 'py' ? 'python' : ext === 'java' ? 'java' : ext === 'go' ? 'go' : ext === 'cs' ? 'csharp' : 'javascript';
   const dependencies = [];
   const functions = [];
@@ -124,7 +219,7 @@ const analyzeCode = (path, code, ext) => {
   // 1. AST Parsing for JS/TS
   if (['js', 'ts', 'tsx', 'jsx'].includes(ext)) {
     try {
-      language = /\.tsx?$/.test(path) ? "typescript" : "javascript";
+      language = /\.tsx?$/.test(filePath) ? "typescript" : "javascript";
       const ast = parser.parse(code, {
         sourceType: "module",
         plugins: ["jsx", "typescript", "decorators-legacy", "classProperties", "topLevelAwait"],
@@ -170,7 +265,17 @@ const analyzeCode = (path, code, ext) => {
   const matches = code.match(compRe);
   if (matches) complexity += matches.length;
 
-  return { language, complexity: Math.min(25, complexity), dependencies, functions };
+  // Feature 3: Design Police
+  const designViolations = checkDesignViolation(filePath);
+
+  // Feature 4: Efficiency Ghost
+  const performanceScore = calculatePerformanceScore(code);
+
+  // Feature 7: Green Meter
+  const loc = code.split('\n').length;
+  const eco = calculateEcoScore(loc, Math.min(25, complexity), performanceScore);
+
+  return { language, complexity: Math.min(25, complexity), dependencies, functions, designViolations, performanceScore, eco };
 };
 
 // ---------- API ROUTES ----------
@@ -229,6 +334,10 @@ app.post('/api/scan-ingest', async (req, res) => {
     const analyses = [];
     const secretRecords = [];
 
+    // Build allFiles set for zombie detection (Feature 8)
+    const allRelPaths = new Set(allFiles.map(f => f.rel));
+    const referencedPaths = new Set();
+
     for (const file of allFiles.slice(0, 100)) { // Limit to 100 for hackathon speed
       const content = await fs.readFile(file.full, 'utf8');
       const secrets = findSecrets(content);
@@ -250,7 +359,28 @@ app.post('/api/scan-ingest', async (req, res) => {
       }
 
       const threats = findThreats(sanitized);
+      const piiFindings = findPII(sanitized);
       const ast = analyzeCode(file.rel, sanitized, file.ext);
+
+      // Track referenced files for zombie detection
+      for (const dep of ast.dependencies) {
+        referencedPaths.add(dep);
+        // Also track basename references
+        const base = dep.split('/').pop();
+        if (base) referencedPaths.add(base);
+      }
+
+      // Feature 6: Git Blame - get primary contributor
+      let primaryContributor = 'unknown';
+      try {
+        const blameSummary = await simpleGit(scanDir).raw(['log', '--format=%an', '-5', '--', file.rel]);
+        const names = blameSummary.trim().split('\n').filter(Boolean);
+        if (names.length > 0) {
+          const freq = {};
+          names.forEach(n => { freq[n] = (freq[n] || 0) + 1; });
+          primaryContributor = Object.entries(freq).sort((a, b) => b[1] - a[1])[0][0];
+        }
+      } catch (_) { /* git blame not available, use unknown */ }
 
       analyses.push({
         scan_id: scanId,
@@ -263,8 +393,24 @@ app.post('/api/scan-ingest', async (req, res) => {
         dependencies: ast.dependencies,
         functions: ast.functions,
         threats: threats,
+        pii_findings: piiFindings,
+        design_violations: ast.designViolations,
+        performance_score: ast.performanceScore,
+        eco_data: ast.eco,
+        primary_contributor: primaryContributor,
         rationale: "Mined from local history node."
       });
+    }
+
+    // Feature 8: Zombie Hunter - Mark files with no inbound references
+    for (const analysis of analyses) {
+      const fileName = analysis.file_path.split('/').pop() || '';
+      const nameNoExt = fileName.replace(/\.[^.]+$/, '');
+      const isReferenced = referencedPaths.has(analysis.file_path) || 
+                          referencedPaths.has(fileName) ||
+                          referencedPaths.has(nameNoExt) ||
+                          analysis.is_entry;
+      analysis.is_zombie = !isReferenced;
     }
 
     // 4. Batch Insert to Neon
@@ -476,6 +622,91 @@ Corrected Code:
   } catch (err) {
     console.error("Healing Node Failure:", err.message);
     res.status(500).json({ error: "Healing Node Desync" });
+  }
+});
+
+// --- FEATURE 2: THE INSTANT SHIELD - WAF/Firewall Config Generator ---
+app.post('/api/generate-shield/:nodeId', async (req, res) => {
+  const { nodeId } = req.params;
+  try {
+    const [node] = await sql`SELECT file_path, threats, language FROM ast_nodes WHERE id = ${nodeId}`;
+    if (!node) return res.status(404).json({ error: "Node not found" });
+
+    const threats = Array.isArray(node.threats) ? node.threats : [];
+    const shieldRules = threats.map((t, i) => {
+      let rule = {};
+      if (t.type.includes('SQL')) {
+        rule = { id: `SHIELD-SQL-${i+1}`, type: 'ModSecurity', action: 'BLOCK', pattern: '(?i)(union|select|insert|update|delete|drop|create).*from', description: `Block SQL Injection patterns detected in ${node.file_path}` };
+      } else if (t.type.includes('XSS')) {
+        rule = { id: `SHIELD-XSS-${i+1}`, type: 'Nginx/WAF', action: 'BLOCK', pattern: '<script|javascript:|on\\w+=', description: `Block XSS payloads targeting ${node.file_path}` };
+      } else if (t.type.includes('INJECTION')) {
+        rule = { id: `SHIELD-EXEC-${i+1}`, type: 'AppFirewall', action: 'BLOCK', pattern: '\\beval\\(|\\bFunction\\(', description: `Block code injection attempts at ${node.file_path}` };
+      } else {
+        rule = { id: `SHIELD-GEN-${i+1}`, type: 'Generic WAF', action: 'ALERT', pattern: t.type, description: `Monitor for ${t.type} pattern in ${node.file_path}` };
+      }
+      return rule;
+    });
+
+    const nginxSnippet = threats.some(t => t.type.includes('XSS')) ?
+      `# Nginx WAF snippet for ${node.file_path}\nif ($args ~* "<script|javascript:|eval\\(") {\n  return 403;\n}` : null;
+
+    res.json({ 
+      shieldRules, 
+      nginxSnippet,
+      summary: `Generated ${shieldRules.length} firewall rules for ${node.file_path}. Deploy these rules to your WAF for immediate protection while you fix the underlying code.`
+    });
+  } catch (err) {
+    res.status(500).json({ error: String(err) });
+  }
+});
+
+// --- FEATURE 9: THE 3AM EMERGENCY GUIDE - AI Runbook Generator ---
+app.post('/api/emergency-guide/:nodeId', async (req, res) => {
+  const { nodeId } = req.params;
+  try {
+    const [node] = await sql`SELECT file_path, language, complexity, threats, functions, dependencies, sanitized_code FROM ast_nodes WHERE id = ${nodeId}`;
+    if (!node) return res.status(404).json({ error: "Node not found" });
+
+    const SOVEREIGN_BRAIN_KEY = process.env.GROQ_API_KEY || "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";
+    const LPU_MODEL = "llama-3.3-70b-versatile";
+
+    const systemPrompt = `You are an Elite Senior DevOps Engineer. Write a concise "3 AM Emergency Runbook" for the given code file.
+Format it as:
+## What This Module Does
+[1-paragraph plain English explanation]
+## If This Breaks at 3 AM:
+1. [First thing to check]
+2. [Second thing to check]
+3. [Third thing to check]
+## Common Failure Modes:
+- [Failure mode 1 and quick fix]
+- [Failure mode 2 and quick fix]
+## Quick Recovery Commands:
+\`\`\`bash
+[runbook commands]
+\`\`\`
+## Who To Wake Up:
+[Recommended team/person based on the module type]
+Be concise, calm, and actionable. This guide will be read by someone who is panicking at 3 AM.`;
+
+    const userPrompt = `File: ${node.file_path}\nLanguage: ${node.language}\nComplexity: ${node.complexity}\nFunctions: ${(node.functions||[]).map(f=>f.name).join(', ')}\nDependencies: ${(node.dependencies||[]).slice(0,10).join(', ')}\nThreats: ${(node.threats||[]).map(t=>t.type).join(', ')}\n\nCode snippet:\n${(node.sanitized_code||'').slice(0, 1500)}`;
+
+    const response = await axios.post("https://api.groq.com/openai/v1/chat/completions", {
+      model: LPU_MODEL,
+      messages: [
+        { role: "system", content: systemPrompt },
+        { role: "user", content: userPrompt }
+      ],
+      temperature: 0.3,
+      max_tokens: 800
+    }, {
+      headers: { "Authorization": `Bearer ${SOVEREIGN_BRAIN_KEY}` }
+    });
+
+    res.json({ guide: response.data.choices[0].message.content });
+  } catch (err) {
+    console.error("Emergency Guide Failure:", err.message);
+    res.status(500).json({ error: "Runbook generation failed" });
   }
 });
 

@@ -15,7 +15,7 @@ interface Props {
 
 const OracleChat = ({ scanId, onClose }: Props) => {
   const [messages, setMessages] = useState<Message[]>([
-    { role: "assistant", content: "I am the Aegis Oracle. I have indexed the repository's logic. Ask me anything about the architecture, security, or data flow." }
+    { role: "assistant", content: "Hi! I've analyzed this repository. Ask me anything about the code, security issues, or how the files connect to each other." }
   ]);
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
@@ -45,11 +45,11 @@ const OracleChat = ({ scanId, onClose }: Props) => {
         })
       });
 
-      if (!response.ok) throw new Error("Oracle Desync");
+      if (!response.ok) throw new Error("AI unavailable");
       const data = await response.json();
       setMessages(prev => [...prev, { role: "assistant", content: data.response }]);
     } catch (err) {
-      setMessages(prev => [...prev, { role: "assistant", content: "Error: Could not reach the Sovereign Brain. Check backend sync." }]);
+      setMessages(prev => [...prev, { role: "assistant", content: "Error: Could not reach the AI. Please check the backend is running." }]);
     } finally {
       setLoading(false);
     }
@@ -61,7 +61,7 @@ const OracleChat = ({ scanId, onClose }: Props) => {
       <div className="p-4 border-b border-primary/20 bg-primary/5 flex items-center justify-between">
         <div className="flex items-center gap-2">
           <div className="w-2 h-2 rounded-full bg-secondary animate-pulse" />
-          <span className="font-display uppercase text-[10px] tracking-widest text-primary/80 font-bold">Aegis Oracle // AI Q&A</span>
+          <span className="font-display uppercase text-[10px] tracking-widest text-primary/80 font-bold">AI Assistant</span>
         </div>
         <Button variant="ghost" size="icon" onClick={onClose} className="h-6 w-6 text-muted-foreground hover:text-primary transition-colors">
           <X className="w-4 h-4" />
@@ -101,7 +101,7 @@ const OracleChat = ({ scanId, onClose }: Props) => {
               <Loader2 className="w-3.5 h-3.5 text-primary animate-spin" />
             </div>
             <div className="bg-background/40 border border-primary/10 p-3 rounded-xl rounded-tl-none italic text-muted-foreground">
-              Synthesizing response from neural node...
+              Thinking…
             </div>
           </div>
         )}
@@ -115,7 +115,7 @@ const OracleChat = ({ scanId, onClose }: Props) => {
             value={input}
             onChange={(e) => setInput(e.target.value)}
             onKeyDown={(e) => e.key === "Enter" && handleSend()}
-            placeholder="Query the Oracle..."
+            placeholder="Ask a question about this repo..."
             className="flex-1 bg-background/60 border border-primary/20 rounded-lg px-4 py-2.5 text-[11px] font-mono focus:outline-none focus:ring-1 focus:ring-primary/50 transition-all"
           />
           <Button 
@@ -128,7 +128,7 @@ const OracleChat = ({ scanId, onClose }: Props) => {
           </Button>
         </div>
         <div className="mt-2 text-[8px] font-mono text-muted-foreground opacity-40 uppercase tracking-widest text-center">
-          Powered by Llama-3.3-70B // Groq LPU Deceleration: Off
+          Powered by Ollama · Running Locally
         </div>
       </div>
     </div>

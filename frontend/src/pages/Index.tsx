@@ -6,13 +6,13 @@ import { toast } from "sonner";
 import Dashboard from "@/components/aegis/Dashboard";
 
 const PHRASES = [
-  "Cloning shadow repository…",
-  "Sweeping for hardcoded sigils…",
-  "Measuring entropy of the void…",
-  "Parsing abstract syntax bones…",
-  "Mapping function call necromancy…",
-  "Encrypting found secrets to vault…",
-  "Calculating cyclomatic curse score…",
+  "Downloading repository…",
+  "Scanning for hardcoded secrets…",
+  "Checking password strength…",
+  "Reading code structure…",
+  "Mapping function dependencies…",
+  "Encrypting found secrets…",
+  "Calculating complexity score…",
 ];
 
 const Index = () => {
@@ -106,12 +106,12 @@ const Index = () => {
             {scanning ? (
               <>
                 <Loader2 className="w-4 h-4 animate-spin mr-2" />
-                Scanning
+                Analyzing…
               </>
             ) : (
               <>
                 <Zap className="w-4 h-4 mr-2" />
-                Necromance
+                Analyze Repo
               </>
             )}
           </Button>
@@ -127,9 +127,9 @@ const Index = () => {
         {/* Feature trio */}
         <section className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-6">
           {[
-            { icon: ShieldAlert, color: "text-destructive", label: "Secret Vault", desc: "AES-256 encrypts found API keys before AI sees them." },
-            { icon: Skull, color: "text-primary", label: "AST Mapping", desc: "Babel + entropy analysis builds a deterministic call graph." },
-            { icon: Zap, color: "text-secondary", label: "Health Score", desc: "Cyclomatic complexity + threat density rated 0–100." },
+            { icon: ShieldAlert, color: "text-destructive", label: "Secret Finder", desc: "Finds and securely stores any exposed API keys, tokens or passwords." },
+            { icon: Skull, color: "text-primary", label: "Code Map", desc: "Reads your code structure and maps how every file connects to every other." },
+            { icon: Zap, color: "text-secondary", label: "Health Score", desc: "Rates your codebase health from 0 (critical issues) to 100 (healthy)." },
           ].map(({ icon: Icon, color, label, desc }) => (
             <div key={label} className="panel p-5 hover:border-primary/40 transition-cyber">
               <Icon className={`w-6 h-6 ${color} mb-3`} />
