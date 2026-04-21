@@ -27,6 +27,7 @@ app.use(express.json({ limit: '50mb' }));
 app.use(morgan('dev'));
 // Health check for deployment
 app.get('/health', (req, res) => res.json({ status: 'Sovereign Node Active', timestamp: new Date().toISOString() }));
+app.get('/', (req, res) => res.send('<h1>Code Sentinel API</h1><p>Sovereign Intelligence Node is Online.</p>'));
 
 // CONFIG
 const TEMP_BASE = path.join(process.cwd(), 'temp_scans');
