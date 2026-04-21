@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { toast } from "sonner";
 import Dashboard from "@/components/aegis/Dashboard";
+import API_BASE_URL from "@/config";
 
 const PHRASES = [
   "Downloading repository…",
@@ -34,7 +35,7 @@ const Index = () => {
     }, 1800);
 
     try {
-      const response = await fetch(`http://${window.location.hostname}:3001/api/scan-ingest`, {
+      const response = await fetch(`${API_BASE_URL}/api/scan-ingest`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ repoUrl: url }),

@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import type { AstNode } from "./Dashboard";
+import API_BASE_URL from "@/config";
 
 interface Props {
   node: AstNode;
@@ -28,7 +29,7 @@ const NodeDetailPanel = ({ node, onClose, scanId }: Props) => {
   const askAI = async () => {
     setLoading(true);
     try {
-      const response = await fetch(`http://${window.location.hostname}:3001/api/ollama`, {
+      const response = await fetch(`${API_BASE_URL}/api/ollama`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -412,7 +413,7 @@ const InstantShieldButton = ({ nodeId, threatType }: { nodeId: string; threatTyp
   const generateShield = async () => {
     setLoading(true);
     try {
-      const response = await fetch(`http://${window.location.hostname}:3001/api/generate-shield/${nodeId}`, {
+      const response = await fetch(`${API_BASE_URL}/api/generate-shield/${nodeId}`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
       });
@@ -483,7 +484,7 @@ const EmergencyGuideButton = ({ nodeId }: { nodeId: string }) => {
   const generateGuide = async () => {
     setLoading(true);
     try {
-      const response = await fetch(`http://${window.location.hostname}:3001/api/emergency-guide/${nodeId}`, {
+      const response = await fetch(`${API_BASE_URL}/api/emergency-guide/${nodeId}`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
       });
@@ -532,7 +533,7 @@ const HealingPatchButton = ({ threat, nodeId }: { threat: any; nodeId: string })
   const generatePatch = async () => {
     setLoading(true);
     try {
-      const response = await fetch(`http://${window.location.hostname}:3001/api/healing-patch/${nodeId}`, {
+      const response = await fetch(`${API_BASE_URL}/api/healing-patch/${nodeId}`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ threat })

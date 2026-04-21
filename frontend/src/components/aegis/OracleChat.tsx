@@ -2,6 +2,7 @@ import { useState, useRef, useEffect } from "react";
 import { Send, Bot, User, Loader2, Minimize2, Maximize2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import ReactMarkdown from "react-markdown";
+import API_BASE_URL from "@/config";
 
 interface Message {
   role: "user" | "assistant";
@@ -36,7 +37,7 @@ const OracleChat = ({ scanId, onClose }: Props) => {
     setLoading(true);
 
     try {
-      const response = await fetch(`http://${window.location.hostname}:3001/api/chat/${scanId}`, {
+      const response = await fetch(`${API_BASE_URL}/api/chat/${scanId}`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ 

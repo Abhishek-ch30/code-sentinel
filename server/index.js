@@ -25,6 +25,8 @@ const sql = postgres(process.env.DATABASE_URL, { ssl: 'require' });
 app.use(cors());
 app.use(express.json({ limit: '50mb' }));
 app.use(morgan('dev'));
+// Health check for deployment
+app.get('/health', (req, res) => res.json({ status: 'Sovereign Node Active', timestamp: new Date().toISOString() }));
 
 // CONFIG
 const TEMP_BASE = path.join(process.cwd(), 'temp_scans');

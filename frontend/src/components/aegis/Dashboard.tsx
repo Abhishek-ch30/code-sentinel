@@ -11,6 +11,7 @@ import "reactflow/dist/style.css";
 
 import OracleChat from "./OracleChat";
 import { exportAgentContext } from "@/utils/AgentHandoff";
+import API_BASE_URL from "@/config";
 
 interface Scan {
   id: string;
@@ -130,7 +131,7 @@ const Dashboard = ({ scanId, onReset }: Props) => {
   useEffect(() => {
     (async () => {
       try {
-        const response = await fetch(`http://${window.location.hostname}:3001/api/scan-results/${scanId}`);
+        const response = await fetch(`${API_BASE_URL}/api/scan-results/${scanId}`);
         if (!response.ok) throw new Error("Failed to fetch scan results");
         const data = await response.json();
         
